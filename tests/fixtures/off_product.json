@@ -1,0 +1,22 @@
+{
+  "code": "0016000275287",
+  "status": 1,
+  "status_verbose": "product found",
+  "product": {
+    "code": "0016000275287",
+    "product_name": "Nature Valley Crunchy Oats 'n Honey",
+    "brands": "NATURE VALLEY, General Mills",
+    "serving_size": "2 bars (42 g)",
+    "serving_quantity": "42",
+    "nutriments": {
+      "energy-kcal_100g": 452,
+      "energy_100g": 1891,
+      "proteins_100g": "9.5",
+      "carbohydrates_100g": 69,
+      "fat_100g": 16.7,
+      "fiber_100g": 4.8,
+      "sugars_100g": 26.2,
+      "sodium_100g": 0.393
+    }
+  }
+}

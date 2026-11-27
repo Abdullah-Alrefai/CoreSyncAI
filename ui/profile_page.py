@@ -10,16 +10,10 @@ import streamlit as st
 from core import constants as C
 from core.db import session_scope
 from core.services import profile as P
-from ui.components import empty_state, entry_row, macro_ring, section, stat_card
+from ui.components import (empty_state, entry_row, flash, macro_ring, section, show_flash,
+                           stat_card)
 
-_FLASH_KEY = "_profile_flash"
 _RECENT_WEIGH_INS = 10
-
-
-def _flash(message: str) -> None:
-    """Show a success message after the next rerun."""
-    st.session_state[_FLASH_KEY] = message
-    st.rerun()
 
 
 def _load(user_id: int):
@@ -64,7 +58,7 @@ def _body_stats_form(user_id: int, profile) -> None:
         with session_scope() as s:
             P.update_profile(s, user_id, sex=sex, birth_date=birth_date, height_in=height,
                              activity_level=activity, goal=goal)
-        _flash("Body stats saved.")
+        flash("Body stats saved.")
 
 
 def _numbers(plan: P.Plan) -> None:
@@ -117,11 +111,11 @@ def _targets_form(user_id: int, profile, plan: P.Plan) -> None:
             P.update_profile(s, user_id,
                              calorie_target=round(kcal) if kcal is not None else None,
                              protein_target_g=protein, carbs_target_g=carbs, fat_target_g=fat)
-        _flash("Targets saved.")
+        flash("Targets saved.")
     if use_suggested:
         with session_scope() as s:
             P.apply_suggested_targets(s, user_id)
-        _flash("Suggested targets applied.")
+        flash("Suggested targets applied.")
 
 
 def _log_weight_form(user_id: int) -> None:
@@ -140,7 +134,7 @@ def _log_weight_form(user_id: int) -> None:
         else:
             with session_scope() as s:
                 P.log_weight(s, user_id, day, weight, body_fat)
-            _flash(f"Logged {weight:.1f} lb for {day:%b %d}.")
+            flash(f"Logged {weight:.1f} lb for {day:%b %d}.")
 
 
 def _weigh_ins(user_id: int, weights) -> None:
@@ -166,16 +160,15 @@ def _weigh_ins(user_id: int, weights) -> None:
             for w in reversed(weights[-_RECENT_WEIGH_INS:]):
                 fat = f" · {w.body_fat_pct:.1f}% fat" if w.body_fat_pct else ""
                 if entry_row(f"{w.date:%a, %b %d %Y}", key=f"del_weight_{w.id}",
-                             value=f"**{w.weight_lb:.1f}** lb{fat}"):
+                             value=f"**{w.weight_lb:.1f}** lb{fat}") == "delete":
                     with session_scope() as s:
                         P.delete_weight(s, user_id, w.id)
-                    _flash("Weigh-in deleted.")
+                    flash("Weigh-in deleted.")
 
 
 def render_profile_page() -> None:
     st.title("Profile & Goals")
-    if message := st.session_state.pop(_FLASH_KEY, None):
-        st.toast(message, icon=":material/check_circle:")
+    show_flash()
 
     user_id = st.session_state.user_id
     profile, weight, weights = _load(user_id)

@@ -1,0 +1,65 @@
+{
+  "totalHits": 4,
+  "foods": [
+    {
+      "fdcId": 2646170,
+      "description": "CHICKEN BREAST STRIPS",
+      "dataType": "Branded",
+      "gtinUpc": "042100005264",
+      "brandOwner": "TYSON FOODS, INC.",
+      "brandName": "TYSON",
+      "servingSize": 84,
+      "servingSizeUnit": "GRM",
+      "householdServingFullText": "3 OZ",
+      "foodNutrients": [
+        {"nutrientId": 1003, "unitName": "G", "value": 23.8},
+        {"nutrientId": 1004, "unitName": "G", "value": 3.57},
+        {"nutrientId": 1005, "unitName": "G", "value": 1.19},
+        {"nutrientId": 1008, "unitName": "KCAL", "value": 131},
+        {"nutrientId": 1093, "unitName": "MG", "value": 512}
+      ]
+    },
+    {
+      "fdcId": 171077,
+      "description": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
+      "dataType": "SR Legacy",
+      "foodNutrients": [
+        {"nutrientId": 1003, "unitName": "G", "value": 22.5},
+        {"nutrientId": 1004, "unitName": "G", "value": 2.62},
+        {"nutrientId": 1005, "unitName": "G", "value": 0},
+        {"nutrientId": 1008, "unitName": "KCAL", "value": 120},
+        {"nutrientId": 1093, "unitName": "MG", "value": 45}
+      ]
+    },
+    {
+      "fdcId": 2646171,
+      "description": "Chicken breast, raw",
+      "dataType": "Foundation",
+      "foodNutrients": [
+        {"nutrientId": 1003, "unitName": "G", "value": 22.8},
+        {"nutrientId": 1004, "unitName": "G", "value": 1.9},
+        {"nutrientId": 2047, "unitName": "KCAL", "value": 108}
+      ]
+    },
+    {
+      "fdcId": 2705964,
+      "description": "Chicken breast, baked",
+      "dataType": "Survey (FNDDS)",
+      "foodNutrients": [
+        {"nutrientId": 1003, "unitName": "G", "value": 30.5},
+        {"nutrientId": 1008, "unitName": "KCAL", "value": 162}
+      ],
+      "foodMeasures": [
+        {"disseminationText": "Quantity not specified", "gramWeight": 140, "rank": 3},
+        {"disseminationText": "1 cup, diced", "gramWeight": 135, "rank": 1},
+        {"disseminationText": "1 oz, boneless", "gramWeight": 28.35, "rank": 2}
+      ]
+    },
+    {
+      "fdcId": 999,
+      "description": "Chicken seasoning (no energy value)",
+      "dataType": "Branded",
+      "foodNutrients": [{"nutrientId": 1003, "unitName": "G", "value": 1}]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "fdcId": 171287,
+  "description": "Egg, whole, raw, fresh",
+  "dataType": "SR Legacy",
+  "foodNutrients": [
+    {"nutrient": {"id": 1003, "unitName": "g"}, "amount": 12.6},
+    {"nutrient": {"id": 1004, "unitName": "g"}, "amount": 9.51},
+    {"nutrient": {"id": 1005, "unitName": "g"}, "amount": 0.72},
+    {"nutrient": {"id": 1062, "unitName": "kJ"}, "amount": 598},
+    {"nutrient": {"id": 1008, "unitName": "kcal"}, "amount": 143},
+    {"nutrient": {"id": 2000, "unitName": "g"}, "amount": 0.37},
+    {"nutrient": {"id": 1093, "unitName": "mg"}, "amount": 142}
+  ],
+  "foodPortions": [
+    {"sequenceNumber": 2, "amount": 1, "modifier": "large", "gramWeight": 50,
+     "measureUnit": {"name": "undetermined"}},
+    {"sequenceNumber": 1, "amount": 1, "modifier": "", "gramWeight": 243,
+     "measureUnit": {"name": "cup"}},
+    {"sequenceNumber": 3, "amount": 1, "modifier": "medium", "gramWeight": 44,
+     "measureUnit": {"name": "undetermined"}}
+  ]
+}
