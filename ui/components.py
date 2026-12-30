@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import plotly.graph_objects as go
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
@@ -11,6 +13,7 @@ from streamlit.delta_generator import DeltaGenerator
 MACRO_COLORS = {"Protein": "#3B82F6", "Carbs": "#C98500", "Fat": "#D55181"}
 # Total calories get their own hue so a calorie chart isn't read as protein.
 CALORIE_COLOR = "#199E70"
+LIFT_COLOR = "#3B82F6"        # lifting and bodyweight charts (always a single series)
 _TEXT_COLOR = "#E6E8EC"
 _MUTED_COLOR = "#9AA3B2"
 _GRID_COLOR = "#232937"     # hairline gridlines, one step off the background
@@ -136,6 +139,75 @@ def daily_bars(dates: list, values: list, *, color: str, unit: str,
     if target:  # keep the target line in view even on low days
         top = max([v for v in values if v is not None] + [target])
         fig.update_yaxes(range=[0, top * 1.12])
+    st.plotly_chart(fig, config={"displayModeBar": False}, width="stretch")
+
+
+def _long_dates(fig: go.Figure, dates: list) -> None:
+    """Show the year on the date axis when the chart covers most of a year."""
+    if (dates[-1] - dates[0]).days > 300:
+        fig.update_xaxes(tickformat="%b %Y")
+
+
+def period_bars(dates: list, values: list, *, color: str, unit: str, step_days: int | None = None,
+                hover_prefix: str = "", height: int = 300, plot_px: int = 900) -> None:
+    """One bar per date, for weekly totals or for days with gaps between them.
+
+    step_days is the spacing of the dates; by default, the smallest gap found.
+    """
+    span = (dates[-1] - dates[0]).days
+    step = step_days or min(((b - a).days for a, b in zip(dates, dates[1:])), default=1)
+    px_per_day = plot_px / (span + step)
+    # 70% of the spacing, but between 4 and 24 px wide.
+    width_px = min(max(0.7 * step * px_per_day, 4), 24)
+    fig = go.Figure(go.Bar(
+        x=dates, y=values, width=_DAY_MS * width_px / px_per_day,
+        marker={"color": color, "line": {"width": 0}},
+        hovertemplate=f"{hover_prefix}%{{x|%b %d, %Y}}<br><b>%{{y:,.0f}} {unit}</b><extra></extra>",
+    ))
+    _style_chart(fig, height, legend=False)
+    _long_dates(fig, dates)
+    if step_days:  # label actual bars, not dates in between
+        fig.update_xaxes(tickvals=dates[::-1][::math.ceil(len(dates) / 6)])
+    fig.update_yaxes(range=[0, max(values) * 1.08], ticksuffix=f" {unit}")
+    st.plotly_chart(fig, config={"displayModeBar": False}, width="stretch")
+
+
+def trend_line(dates: list, values: list, *, color: str, unit: str, height: int = 300) -> None:
+    """A line over time with the latest value labeled. The y-axis doesn't start at 0."""
+    fig = go.Figure(go.Scatter(
+        x=dates, y=values, mode="lines+markers", line={"color": color, "width": 2},
+        marker={"size": 8, "color": color, "line": {"width": 2, "color": _BACKGROUND}},
+        hovertemplate=f"<b>%{{y:,.1f}} {unit}</b><extra></extra>",
+    ))
+    falling = len(values) > 1 and values[-1] < values[-2]
+    fig.add_annotation(x=dates[-1], y=values[-1], text=f"{round(values[-1], 1):g} {unit}",
+                       showarrow=False, yshift=-16 if falling else 16, xanchor="right",
+                       font={"color": _TEXT_COLOR, "size": 12})
+    _style_chart(fig, height, legend=False)
+    _long_dates(fig, dates)
+    low, high = min(values), max(values)
+    pad = max((high - low) * 0.2, high * 0.02, 1)
+    fig.update_yaxes(range=[max(low - pad, 0), high + pad], ticksuffix=f" {unit}")
+    fig.update_xaxes(showspikes=True, spikemode="across", spikethickness=1, spikedash="solid",
+                     spikecolor=_AXIS_COLOR, hoverformat="%a, %b %d, %Y")
+    fig.update_layout(hovermode="x unified")
+    st.plotly_chart(fig, config={"displayModeBar": False}, width="stretch")
+
+
+def muscle_bars(sets: dict[str, float], *, color: str, guide: float | None = None) -> None:
+    """Horizontal bars: weekly sets by muscle, first one on top, with an optional guide line."""
+    fig = go.Figure(go.Bar(
+        x=list(sets.values()), y=list(sets), orientation="h", width=0.6,
+        text=[f"{n:g}" for n in sets.values()], textposition="outside", cliponaxis=False,
+        textfont={"color": _TEXT_COLOR}, marker={"color": color, "line": {"width": 0}},
+        hovertemplate="%{y}<br><b>%{x:g} sets</b><extra></extra>",
+    ))
+    if guide:
+        fig.add_vline(x=guide, line={"color": _TARGET_COLOR, "width": 1, "dash": "dot"})
+    _style_chart(fig, 28 * len(sets) + 40, legend=False)
+    top = max([*sets.values(), guide or 0])
+    fig.update_xaxes(range=[0, top * 1.1], tickformat="~g", showgrid=True, gridcolor=_GRID_COLOR)
+    fig.update_yaxes(autorange="reversed", showgrid=False, tickfont={"color": _TEXT_COLOR})
     st.plotly_chart(fig, config={"displayModeBar": False}, width="stretch")
 
 

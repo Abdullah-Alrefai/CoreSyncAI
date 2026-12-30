@@ -47,7 +47,32 @@ class DayPerformance:
     volume_lb: float
     top_weight_lb: float
     best_reps: int
+    total_reps: int
     best_e1rm: float | None
+
+
+@dataclass(frozen=True)
+class Best:
+    value: float
+    date: dt.date
+
+
+@dataclass(frozen=True)
+class ExerciseBests:
+    """All-time bests of one exercise. None where a record doesn't apply."""
+
+    exercise: Exercise
+    weight: Best | None
+    e1rm: Best | None
+    reps: Best
+
+
+@dataclass(frozen=True)
+class WeekTotals:
+    monday: dt.date
+    workouts: int
+    sets: int
+    volume_lb: float
 
 
 def e1rm(weight_lb: float, reps: int) -> float | None:
@@ -610,9 +635,67 @@ def exercise_history(session: Session, user_id: int, exercise_id: int,
     return [
         DayPerformance(date=date, sets=len(sets), volume_lb=volume(sets),
                        top_weight_lb=max(s.weight_lb for s in sets),
-                       best_reps=max(s.reps for s in sets), best_e1rm=_best_e1rm(sets))
+                       best_reps=max(s.reps for s in sets),
+                       total_reps=sum(s.reps for s in sets), best_e1rm=_best_e1rm(sets))
         for date, sets in by_day.items()
     ]
+
+
+def _user_working_sets(user_id: int):
+    """The user's working sets, oldest first, with exercise and session loaded."""
+    return (select(WorkoutSet).join(WorkoutSet.session)
+            .where(WorkoutSession.user_id == user_id, WorkoutSet.is_warmup.is_(False))
+            .options(selectinload(WorkoutSet.exercise), selectinload(WorkoutSet.session))
+            .order_by(WorkoutSession.date, WorkoutSet.id))
+
+
+def personal_bests(session: Session, user_id: int) -> list[ExerciseBests]:
+    """All-time bests per exercise, most recently trained first.
+
+    Each best has the date it was first reached.
+    """
+    by_exercise: dict[int, list[WorkoutSet]] = {}
+    for s in session.scalars(_user_working_sets(user_id)):
+        # Re-inserted each time, so the exercise trained last ends up last.
+        by_exercise[s.exercise_id] = [*by_exercise.pop(s.exercise_id, []), s]
+
+    def best(sets: list[WorkoutSet], value) -> Best | None:
+        found = [(v, s.session.date) for s in sets if (v := value(s))]
+        return Best(*max(found, key=lambda x: x[0])) if found else None  # first one on a tie
+
+    return [
+        ExerciseBests(exercise=sets[0].exercise, weight=best(sets, lambda s: s.weight_lb),
+                      e1rm=best(sets, set_e1rm), reps=best(sets, lambda s: s.reps))
+        for sets in reversed(by_exercise.values())
+    ]
+
+
+def weekly_totals(session: Session, user_id: int, start: dt.date | None,
+                  end: dt.date) -> list[WeekTotals]:
+    """Totals per Monday-Sunday week, oldest first, including weeks without workouts.
+
+    Covers the weeks containing `start` to `end`. Without a start it begins at the
+    first workout, but always covers at least four weeks.
+    """
+    last = week_start(end)
+    stmt = _user_working_sets(user_id).where(
+        WorkoutSession.date < last + dt.timedelta(weeks=1))
+    if start is not None:
+        stmt = stmt.where(WorkoutSession.date >= week_start(start))
+    by_week: dict[dt.date, list[WorkoutSet]] = {}
+    for s in session.scalars(stmt):
+        by_week.setdefault(week_start(s.session.date), []).append(s)
+    if start is not None:
+        monday = week_start(start)
+    else:
+        monday = min([last - dt.timedelta(weeks=3), *by_week])
+    weeks = []
+    while monday <= last:
+        sets = by_week.get(monday, [])
+        weeks.append(WeekTotals(monday=monday, workouts=len({s.session_id for s in sets}),
+                                sets=len(sets), volume_lb=volume(sets)))
+        monday += dt.timedelta(weeks=1)
+    return weeks
 
 
 def weekly_muscle_sets(session: Session, user_id: int, date: dt.date) -> dict[str, float]:

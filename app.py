@@ -11,6 +11,7 @@ from ui.dashboard_page import render_dashboard
 from ui.nutrition_page import render_nutrition_page
 from ui.placeholder import placeholder_page
 from ui.profile_page import render_profile_page
+from ui.progress_page import render_progress_page
 from ui.workouts_page import render_workouts_page
 
 st.set_page_config(page_title="CoreSync AI", page_icon="💪", layout="wide")
@@ -35,16 +36,16 @@ if st.session_state.get("user_id") is None:
 
 profile_page = st.Page(render_profile_page, title="Profile & Goals", icon=":material/person:",
                        url_path="profile")
+workouts_page = st.Page(render_workouts_page, title="Workouts",
+                        icon=":material/fitness_center:", url_path="workouts")
 pages = [
     st.Page(lambda: render_dashboard(profile_page), title="Dashboard",
             icon=":material/dashboard:", url_path="dashboard", default=True),
     profile_page,
     st.Page(lambda: render_nutrition_page(profile_page), title="Nutrition",
             icon=":material/restaurant:", url_path="nutrition"),
-    st.Page(render_workouts_page, title="Workouts",
-            icon=":material/fitness_center:", url_path="workouts"),
-    st.Page(placeholder_page("Progress", "strength charts, personal records and the body map."),
-            title="Progress", icon=":material/trending_up:", url_path="progress"),
+    workouts_page,
+    st.Page(lambda: render_progress_page(workouts_page), title="Progress", icon=":material/trending_up:", url_path="progress"),
     st.Page(placeholder_page("AI Coach", "chat with an AI coach that knows your data."),
             title="AI Coach", icon=":material/smart_toy:", url_path="coach"),
 ]

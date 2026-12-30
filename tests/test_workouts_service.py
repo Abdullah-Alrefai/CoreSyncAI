@@ -373,7 +373,7 @@ def test_exercise_history(session, user, bench):
     old, new = W.exercise_history(session, user.id, bench.id)
     assert (old.date, old.best_e1rm) == (LAST_WEEK, pytest.approx(160))
     assert (new.sets, new.volume_lb, new.top_weight_lb, new.best_reps) == (2, 2250, 150, 15)
-    assert new.best_e1rm == pytest.approx(175)
+    assert new.best_e1rm == pytest.approx(175) and new.total_reps == 20
     assert W.exercise_history(session, user.id, bench.id, start=DAY) == [new]
 
 
@@ -388,3 +388,40 @@ def test_weekly_muscle_sets(session, user, other_user, bench, pullup):
     sets = W.weekly_muscle_sets(session, user.id, DAY)
     assert {m: n for m, n in sets.items() if n} == {
         "chest": 2, "triceps": 1, "front_delts": 1, "lats": 1, "biceps": 0.5}
+
+
+def test_personal_bests(session, user, other_user, bench, pullup):
+    assert W.personal_bests(session, user.id) == []
+    log(session, user, LAST_WEEK, bench, (5, 150), (15, 100))
+    log(session, user, LAST_WEEK, pullup, (8, 0))
+    log(session, user, DAY, bench, (3, 150), (10, 135))
+    log(session, user, DAY, bench, (20, 300), is_warmup=True)
+    log(session, other_user, DAY, pullup, (30, 0))
+    first, second = W.personal_bests(session, user.id)
+    assert first.exercise is bench  # trained most recently
+    assert first.weight == W.Best(150, LAST_WEEK)  # the first time it was reached
+    assert first.e1rm == W.Best(pytest.approx(180), DAY)
+    assert first.reps == W.Best(15, LAST_WEEK)
+    assert second.exercise is pullup
+    assert second.weight is None and second.e1rm is None
+    assert second.reps == W.Best(8, LAST_WEEK)
+
+
+def test_weekly_totals(session, user, other_user, bench):
+    monday = W.week_start(DAY)
+    two_weeks_ago = DAY - dt.timedelta(weeks=2)
+    log(session, user, DAY, bench, (5, 100), (5, 100))
+    log(session, user, monday + dt.timedelta(days=6), bench, (10, 10))
+    log(session, user, two_weeks_ago, bench, (1, 200))
+    log(session, user, DAY, bench, (10, 45), is_warmup=True)
+    log(session, other_user, DAY, bench, (5, 500))
+    weeks = W.weekly_totals(session, user.id, two_weeks_ago, DAY)
+    assert weeks == [
+        W.WeekTotals(monday - dt.timedelta(weeks=2), 1, 1, 200),
+        W.WeekTotals(monday - dt.timedelta(weeks=1), 0, 0, 0),
+        W.WeekTotals(monday, 2, 3, 1100),
+    ]
+    assert len(W.weekly_totals(session, user.id, None, DAY)) == 4  # at least four weeks
+    log(session, user, DAY - dt.timedelta(weeks=9), bench, (5, 100))
+    assert len(W.weekly_totals(session, user.id, None, DAY)) == 10
+    assert len(W.weekly_totals(session, user.id, two_weeks_ago, DAY)) == 3
