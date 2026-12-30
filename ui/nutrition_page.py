@@ -16,7 +16,7 @@ from core.services import nutrition as N
 from core.services import profile as P
 from ui import food_picker as FP
 from ui.components import (entry_row, flash, macro_ring, macro_text, section, show_flash,
-                           stat_card)
+                           stat_card, target_bar)
 from ui.my_foods_tab import render_my_foods
 from ui.nutrition_analytics import render_analytics
 
@@ -357,24 +357,15 @@ def _meal_menu(user_id: int, day: dt.date, meal: str, entries: list[FoodLog]) ->
         flash(f"{'Updated' if existing else 'Saved'} “{existing or name}”{note}.")
 
 
-def _progress(label: str, value: float, target: float | None, unit: str) -> None:
-    if not target:
-        st.caption(f"{label}: {value:,.0f} {unit} (no target)")
-        return
-    over = value > target
-    text = f"{label}: {value:,.0f} / {target:,.0f} {unit}" + (" · over" if over else "")
-    st.progress(min(value / target, 1.0), text=text)
-
-
 def _day_summary(eaten: N.Macros, profile, profile_page: StreamlitPage) -> None:
     with section("Day summary"):
         if eaten.kcal > 0:
             macro_ring(eaten.protein_g, eaten.carbs_g, eaten.fat_g,
                        center_label=f"{eaten.kcal:,.0f}<br>kcal")
-        _progress("Calories", eaten.kcal, profile.calorie_target, "kcal")
-        _progress("Protein", eaten.protein_g, profile.protein_target_g, "g")
-        _progress("Carbs", eaten.carbs_g, profile.carbs_target_g, "g")
-        _progress("Fat", eaten.fat_g, profile.fat_target_g, "g")
+        target_bar("Calories", eaten.kcal, profile.calorie_target, "kcal")
+        target_bar("Protein", eaten.protein_g, profile.protein_target_g, "g")
+        target_bar("Carbs", eaten.carbs_g, profile.carbs_target_g, "g")
+        target_bar("Fat", eaten.fat_g, profile.fat_target_g, "g")
         if not profile.calorie_target:
             st.page_link(profile_page, label="Set your targets", icon=":material/flag:")
 

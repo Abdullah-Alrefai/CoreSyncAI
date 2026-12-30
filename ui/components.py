@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -87,6 +88,53 @@ def macro_ring(protein_g: float, carbs_g: float, fat_g: float, *,
                       "font": {"size": 16, "color": _TEXT_COLOR}}] if center_label else [],
     )
     st.plotly_chart(fig, config={"displayModeBar": False}, width="stretch")
+
+
+@dataclass(frozen=True)
+class Ring:
+    label: str
+    value: float
+    target: float | None
+    unit: str
+    color: str
+
+
+def target_rings(rings: list[Ring], *, height: int = 230) -> None:
+    """Rings that fill up toward a daily target, side by side (also on phones)."""
+    fig = go.Figure()
+    for i, r in enumerate(rings):
+        left, right = i / len(rings) + 0.02, (i + 1) / len(rings) - 0.02
+        share = min(r.value / r.target, 1) if r.target else 0
+        fig.add_pie(values=[share, 1 - share], hole=0.8, sort=False, direction="clockwise",
+                    domain={"x": [left, right]}, textinfo="none", hoverinfo="skip",
+                    marker={"colors": [r.color, _AXIS_COLOR], "line": {"width": 0}})
+        if r.target:
+            rest = r.target - r.value
+            note = f"{abs(rest):,.0f} {r.unit} {'left' if rest >= 0 else 'over'}"
+            goal = f"of {r.target:,.0f} {r.unit}"
+        else:
+            note, goal = "No target set", r.unit
+        for text, y, size, color in ((r.label, 0.65, 12, _MUTED_COLOR),
+                                     (f"<b>{r.value:,.0f}</b>", 0.53, 24, _TEXT_COLOR),
+                                     (goal, 0.40, 12, _MUTED_COLOR),
+                                     (note, -0.12, 13, _TEXT_COLOR)):
+            fig.add_annotation(text=text, x=(left + right) / 2, y=y, xref="paper", yref="paper",
+                               xanchor="center", yanchor="middle", showarrow=False,
+                               font={"size": size, "color": color})
+    fig.update_layout(height=height, showlegend=False,
+                      margin={"t": 8, "b": 40, "l": 0, "r": 0},
+                      paper_bgcolor="rgba(0,0,0,0)", font={"family": "Inter, sans-serif"})
+    st.plotly_chart(fig, config={"displayModeBar": False}, width="stretch")
+
+
+def target_bar(label: str, value: float, target: float | None, unit: str) -> None:
+    """Progress bar toward a daily target."""
+    if not target:
+        st.caption(f"{label}: {value:,.0f} {unit} (no target)")
+        return
+    over = value > target
+    text = f"{label}: {value:,.0f} / {target:,.0f} {unit}" + (" · over" if over else "")
+    st.progress(min(value / target, 1.0), text=text)
 
 
 _DAY_MS = 86_400_000

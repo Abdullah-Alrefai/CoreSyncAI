@@ -38,14 +38,18 @@ profile_page = st.Page(render_profile_page, title="Profile & Goals", icon=":mate
                        url_path="profile")
 workouts_page = st.Page(render_workouts_page, title="Workouts",
                         icon=":material/fitness_center:", url_path="workouts")
+nutrition_page = st.Page(lambda: render_nutrition_page(profile_page), title="Nutrition",
+                         icon=":material/restaurant:", url_path="nutrition")
+progress_page = st.Page(lambda: render_progress_page(workouts_page), title="Progress",
+                        icon=":material/trending_up:", url_path="progress")
 pages = [
-    st.Page(lambda: render_dashboard(profile_page), title="Dashboard",
-            icon=":material/dashboard:", url_path="dashboard", default=True),
+    st.Page(lambda: render_dashboard(profile_page, nutrition_page, workouts_page, progress_page),
+            title="Dashboard", icon=":material/dashboard:",
+            url_path="dashboard", default=True),
     profile_page,
-    st.Page(lambda: render_nutrition_page(profile_page), title="Nutrition",
-            icon=":material/restaurant:", url_path="nutrition"),
+    nutrition_page,
     workouts_page,
-    st.Page(lambda: render_progress_page(workouts_page), title="Progress", icon=":material/trending_up:", url_path="progress"),
+    progress_page,
     st.Page(placeholder_page("AI Coach", "chat with an AI coach that knows your data."),
             title="AI Coach", icon=":material/smart_toy:", url_path="coach"),
 ]
