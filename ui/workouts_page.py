@@ -1,7 +1,7 @@
 """Workouts: start or continue a workout, log sets, and look back at past ones.
 
 The same logger view is used for the workout in progress and for editing a
-finished one.
+finished one. Other tabs: ui/templates_tab.py, ui/cardio_tab.py.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from core.db import session_scope
 from core.models import Exercise, TemplateExercise, WorkoutSession, WorkoutSet
 from core.services import workouts as W
 from ui import exercise_picker as EP
+from ui.cardio_tab import render_cardio, show_cardio_dialog
 from ui.components import empty_state, entry_row, flash, plural, section, show_flash
 from ui.templates_tab import render_templates, show_template_dialog
 
@@ -427,13 +428,16 @@ def render_workouts_page() -> None:
     show_flash()
     user_id = st.session_state.user_id
 
-    log, templates = st.tabs(["Log", "Templates"])
+    log, templates, cardio = st.tabs(["Lifting", "Templates", "Cardio"])
     with log:
         _log_tab(user_id)
     with templates:
         render_templates(user_id)
+    with cardio:
+        render_cardio(user_id)
     _show_open_dialog(user_id)
     show_template_dialog(user_id)
+    show_cardio_dialog(user_id)
 
 
 def _log_tab(user_id: int) -> None:
