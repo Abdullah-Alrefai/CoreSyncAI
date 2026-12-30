@@ -11,6 +11,7 @@ from ui.dashboard_page import render_dashboard
 from ui.nutrition_page import render_nutrition_page
 from ui.placeholder import placeholder_page
 from ui.profile_page import render_profile_page
+from ui.workouts_page import render_workouts_page
 
 st.set_page_config(page_title="CoreSync AI", page_icon="💪", layout="wide")
 
@@ -40,8 +41,8 @@ pages = [
     profile_page,
     st.Page(lambda: render_nutrition_page(profile_page), title="Nutrition",
             icon=":material/restaurant:", url_path="nutrition"),
-    st.Page(placeholder_page("Workouts", "workout logging, templates and cardio."),
-            title="Workouts", icon=":material/fitness_center:", url_path="workouts"),
+    st.Page(render_workouts_page, title="Workouts",
+            icon=":material/fitness_center:", url_path="workouts"),
     st.Page(placeholder_page("Progress", "strength charts, personal records and the body map."),
             title="Progress", icon=":material/trending_up:", url_path="progress"),
     st.Page(placeholder_page("AI Coach", "chat with an AI coach that knows your data."),

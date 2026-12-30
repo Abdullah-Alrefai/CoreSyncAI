@@ -24,6 +24,11 @@ def macro_text(protein_g: float, carbs_g: float, fat_g: float) -> str:
     return f"P {protein_g:.0f} g · C {carbs_g:.0f} g · F {fat_g:.0f} g"
 
 
+def plural(n: int, word: str) -> str:
+    """Count with its noun: "1 set", "3 sets"."""
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
 def section(title: str, caption: str | None = None, *, border: bool = True) -> DeltaGenerator:
     """A titled card. Use as `with section("Title"): ...`."""
     box = st.container(border=border)
@@ -190,13 +195,14 @@ def entry_row(title: str, *, key: str, subtitle: str | None = None,
 _FLASH_KEY = "_flash_message"
 
 
-def flash(message: str) -> None:
+def flash(message: str, icon: str = ":material/check_circle:") -> None:
     """Rerun the app and show `message` as a toast (see show_flash)."""
-    st.session_state[_FLASH_KEY] = message
+    st.session_state[_FLASH_KEY] = (message, icon)
     st.rerun()
 
 
 def show_flash() -> None:
     """Show the message saved by flash(), if any. Call near the top of a page."""
-    if message := st.session_state.pop(_FLASH_KEY, None):
-        st.toast(message, icon=":material/check_circle:")
+    if saved := st.session_state.pop(_FLASH_KEY, None):
+        message, icon = saved
+        st.toast(message, icon=icon)
